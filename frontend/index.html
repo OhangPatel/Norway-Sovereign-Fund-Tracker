@@ -576,6 +576,17 @@
         border-radius: var(--r-lg); box-shadow: var(--glass-hi), var(--shadow-menu);
         --line: var(--glass-rule);
       }
+      /* The assistant's panel (chat.jsx). It stands as tall as Birk's welcome until a
+         conversation starts, then takes a fixed height so answers do not resize it. */
+      .r-chat {
+        position: fixed; right: 24px; bottom: 24px; z-index: 1000;
+        width: 380px; max-height: min(620px, calc(100dvh - 48px));
+        display: flex; flex-direction: column; overflow: hidden;
+        animation: rise var(--dur-short) var(--ease-out);
+      }
+      .r-chat.is-talking { height: 620px; }
+      .r-chat-starter { padding: 12px 15px; border: 1px solid color-mix(in oklab, var(--ink) 20%, transparent); border-radius: var(--r-pill); background: transparent; color: var(--ink); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; line-height: 1.3; cursor: pointer; }
+      .r-chat-starter:hover:not(:disabled) { background: var(--row-hover); }
       /* Dusk's inner part: a 4% wash of the ink and a hairline, on glass. */
       .r-inset { background: color-mix(in oklab, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--glass-rule); border-radius: var(--r-lg); }
 
@@ -1058,6 +1069,7 @@
 
         .r-foot-head { font-size: var(--text-2xl); }
         .r-foot-record { padding: var(--space-md); }
+        .r-chat { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(620px, calc(100dvh - 16px)); }
 
         .r-hide-sm { display: none !important; }
       }

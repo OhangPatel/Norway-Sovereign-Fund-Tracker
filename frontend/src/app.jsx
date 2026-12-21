@@ -838,7 +838,7 @@ export function App() {
         />
       )}
 
-      <ChatWidget />
+      <ChatWidget theme={theme} />
     </>
   );
 }
