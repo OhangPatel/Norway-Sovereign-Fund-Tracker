@@ -1,6 +1,7 @@
 import React from 'react';
 import { Icon } from './format.jsx';
 import { BirkAvatar } from './birk.jsx';
+import { useIsPhone } from './filters.jsx';
 
 // The chatbot backend runs as its own service (see /chatbot folder). The API key
 // is held server-side there — it is never entered in, or stored by, the browser.
@@ -27,6 +28,7 @@ export function ChatWidget({ theme }) {
   var [offline, setOffline] = React.useState(false);
   var [beat, setBeat] = React.useState(null); // an expression that passes: 'reading' or 'happy'
   var scrollRef = React.useRef(null);
+  var isPhone = useIsPhone();
 
   function refreshHealth() {
     fetch(CHAT_API + '/api/chat/health')
@@ -157,8 +159,8 @@ export function ChatWidget({ theme }) {
 
       {/* Before the first question: Birk at full size, with an introduction. */}
       {!last && (
-        <div style={{ minHeight: 0, overflowY: 'auto', padding: '50px 24px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          <BirkAvatar size={114} theme={theme} mood={mood} disc={connecting} ring={connecting} />
+        <div style={{ minHeight: 0, overflowY: 'auto', padding: isPhone ? '34px 24px 12px' : '50px 24px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+          <BirkAvatar size={isPhone ? 72 : 114} theme={theme} mood={mood} disc={connecting} ring={connecting} />
           <h2 style={{ margin: '8px 0 0', fontSize: 'var(--text-xl)', fontWeight: 600, lineHeight: 1.2 }}>Hi! I&apos;m Birk.</h2>
           <p role={down ? 'status' : undefined} style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.5 }}>
             {down ? notice : 'Your Sovereign Insights assistant. Ask me about companies, sectors, or valuation metrics like P/E and market cap.'}

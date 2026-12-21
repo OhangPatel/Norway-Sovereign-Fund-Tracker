@@ -180,7 +180,7 @@ export function BirkAvatar({ size, theme, mood, disc = true, ring = false }) {
       {ring && (
         <span style={{
           position: 'absolute', inset: -2 * ringWidth, borderRadius: '50%', boxSizing: 'border-box',
-          border: `${ringWidth}px solid transparent`, borderTopColor: 'var(--accent-text)', borderLeftColor: 'var(--accent-text)',
+          borderWidth: ringWidth, borderStyle: 'solid', borderColor: 'var(--accent-text) transparent transparent var(--accent-text)',
           animation: 'spin 1.1s linear infinite',
         }} />
       )}
