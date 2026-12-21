@@ -7,6 +7,14 @@ import { BirkAvatar } from './birk.jsx';
 // In production, point this at your deployed chatbot URL via VITE_CHAT_API.
 export var CHAT_API = import.meta.env.VITE_CHAT_API || 'http://127.0.0.1:8001';
 
+// Shows an answer as plain text until answer.jsx is here to format it. That is fetched when
+// the chat opens rather than with the page, as most visitors never need it. Not React.lazy:
+// it would show the raw Markdown for 0.3s first, even with the file already loaded.
+var Answer = function ({ text }) { return text; };
+function loadAnswer() {
+  import('./answer.jsx').then(function (m) { Answer = m.default; }, function () { /* stays plain */ });
+}
+
 var STARTERS = ['Biggest position?', 'Largest sector?'];
 
 export function ChatWidget({ theme }) {
@@ -117,6 +125,7 @@ export function ChatWidget({ theme }) {
   function openPanel() {
     setOffline(false); // reopening after a failed connection tries again, so show it connecting
     setOpen(true);
+    loadAnswer();
   }
 
   // ── Launcher button (collapsed) ──────────────────────────────────────────
@@ -190,7 +199,7 @@ export function ChatWidget({ theme }) {
         {messages.map(function (m, i) {
           var isUser = m.role === 'user';
           return (
-            <div key={i} style={{ alignSelf: isUser ? 'flex-end' : 'flex-start', maxWidth: '85%' }}>
+            <div key={i} style={{ alignSelf: isUser ? 'flex-end' : 'flex-start', maxWidth: isUser ? '85%' : '100%' }}>
               <div style={{
                 padding: '9px 12px', borderRadius: 'var(--r-md)',
                 borderBottomRightRadius: isUser ? 4 : 13,
@@ -198,8 +207,8 @@ export function ChatWidget({ theme }) {
                 background: isUser ? 'var(--accent)' : 'var(--row-hover)',
                 color: isUser ? 'var(--accent-ink)' : m.error ? 'var(--bear-text)' : 'var(--ink)',
                 border: isUser ? 'none' : `1px solid ${m.error ? 'color-mix(in srgb, var(--bear) 45%, transparent)' : 'var(--line)'}`,
-                fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-              }}>{m.text}</div>
+                fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
+              }}>{isUser || m.error ? m.text : <Answer text={m.text} />}</div>
             </div>
           );
         })}
