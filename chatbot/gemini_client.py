@@ -6,6 +6,7 @@ bounded here. The model can call two read-only tools (see data_store) to answer
 questions about the fund's holdings; it phrases the answer but the numbers come
 from our data, never from the model's imagination.
 """
+import asyncio
 import logging
 
 import httpx
@@ -170,11 +171,11 @@ def _system_prompt() -> str:
     )
 
 
-def _raise_for_status(resp: httpx.Response) -> None:
+def _raise_for_status(resp: httpx.Response, model: str) -> None:
     if resp.status_code != 200:
         # Log the real upstream status + body server-side (never contains the key —
         # the key is only ever sent in a request header, never echoed back).
-        log.warning("Gemini %s on %s: %s", resp.status_code, config.GEMINI_MODEL, resp.text[:300])
+        log.warning("Gemini %s on %s: %s", resp.status_code, model, resp.text[:300])
     if resp.status_code in (401, 403):
         raise RuntimeError("AUTH")
     if resp.status_code == 429:
@@ -183,33 +184,66 @@ def _raise_for_status(resp: httpx.Response) -> None:
         raise RuntimeError("MODEL_NOT_FOUND")
     if resp.status_code == 400:
         raise RuntimeError("BAD_REQUEST")
+    if resp.status_code >= 500:
+        raise RuntimeError("OVERLOADED")
     resp.raise_for_status()
+
+
+async def _post(client: httpx.AsyncClient, model: str, headers: dict, body: dict) -> httpx.Response:
+    """One request to Google. A 5xx is Google's side being overloaded, often for a moment,
+    so it is asked once more after a short wait. A timeout is not: it has already kept the
+    visitor waiting GEMINI_TIMEOUT seconds."""
+    url = f"{API_BASE}/{model}:generateContent"
+    try:
+        resp = await client.post(url, headers=headers, json=body)
+        if resp.status_code >= 500:
+            log.warning("Gemini %s on %s, trying once more", resp.status_code, model)
+            await asyncio.sleep(1)
+            resp = await client.post(url, headers=headers, json=body)
+    except httpx.TransportError as e:
+        log.warning("Gemini did not answer on %s: %s", model, type(e).__name__)
+        raise RuntimeError("OVERLOADED")
+    _raise_for_status(resp, model)
+    return resp
 
 
 async def generate(messages: list[dict]) -> str:
     """messages: [{role: 'user'|'model', text: str}, ...] ending with the new user turn.
 
-    Runs the model with tools enabled, executing any tool calls against data_store
-    and feeding results back until the model returns a final text answer (bounded by
-    config.MAX_TOOL_CALLS). Raises RuntimeError with a short code on failure:
-    NO_KEY, AUTH, BAD_REQUEST, MODEL_NOT_FOUND, UPSTREAM_RATE, EMPTY.
+    Asks config.GEMINI_MODEL, and config.GEMINI_BACKUP_MODEL when that one is overloaded.
+    Raises RuntimeError with a short code on failure: NO_KEY, AUTH, BAD_REQUEST,
+    MODEL_NOT_FOUND, UPSTREAM_RATE, OVERLOADED, EMPTY.
     """
     key = key_store.get_key()
     if not key:
         raise RuntimeError("NO_KEY")
 
+    try:
+        return await _answer(config.GEMINI_MODEL, key, messages)
+    except RuntimeError as e:
+        if str(e) != "OVERLOADED":
+            raise
+    # The backup starts the question over: the first model's tool calls carry its own
+    # signatures, which are not the backup's to continue.
+    log.warning("%s is overloaded, asking %s", config.GEMINI_MODEL, config.GEMINI_BACKUP_MODEL)
+    return await _answer(config.GEMINI_BACKUP_MODEL, key, messages)
+
+
+async def _answer(model: str, key: str, messages: list[dict]) -> str:
+    """Runs one model with tools enabled, executing any tool calls against data_store
+    and feeding results back until the model returns a final text answer (bounded by
+    config.MAX_TOOL_CALLS)."""
     contents = [
         {"role": "user" if m.get("role") == "user" else "model",
          "parts": [{"text": str(m.get("text", ""))}]}
         for m in messages
     ]
 
-    url = f"{API_BASE}/{config.GEMINI_MODEL}:generateContent"
     headers = {"x-goog-api-key": key, "Content-Type": "application/json"}
     gen_config = {"maxOutputTokens": config.MAX_OUTPUT_TOKENS, "temperature": 0.2}
     # Disable/limit "thinking" on capable models so it can't eat the answer budget.
     # (thinkingConfig is rejected by non-thinking models like 2.0/gemma, so guard it.)
-    if any(tag in config.GEMINI_MODEL for tag in ("2.5", "gemini-3")):
+    if any(tag in model for tag in ("2.5", "gemini-3")):
         gen_config["thinkingConfig"] = {"thinkingBudget": config.THINKING_BUDGET}
     base = {
         "systemInstruction": {"parts": [{"text": _system_prompt()}]},
@@ -220,8 +254,7 @@ async def generate(messages: list[dict]) -> str:
 
     async with httpx.AsyncClient(timeout=config.GEMINI_TIMEOUT) as client:
         for _ in range(config.MAX_TOOL_CALLS + 1):
-            resp = await client.post(url, headers=headers, json={**base, "contents": contents})
-            _raise_for_status(resp)
+            resp = await _post(client, model, headers, {**base, "contents": contents})
             try:
                 parts = resp.json()["candidates"][0]["content"]["parts"]
             except (KeyError, IndexError, TypeError):

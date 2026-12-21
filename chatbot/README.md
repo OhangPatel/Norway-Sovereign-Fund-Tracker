@@ -53,6 +53,10 @@ finance questions (e.g. "what is a P/E ratio?") are answered directly, with no t
 
 - **Cost:** a data question makes **2 Gemini calls** (pick tool → phrase answer);
   `MAX_TOOL_CALLS` (default 3) caps the round-trips, so cost per question stays bounded.
+- **When Google is overloaded** (a 5xx or no answer), the request is retried once, then the
+  question goes to `GEMINI_BACKUP_MODEL` (default `gemini-3.5-flash-lite`). If that is
+  overloaded too, the visitor is asked to try again in a minute. Each question still counts
+  once against the daily cap, however many models it took.
 - **Result size:** tools return at most 20 rows (default 5) to keep tokens small. Asking
   "all countries" may need an explicit higher limit since the default is 5.
 - **Freshness:** the "as of" date is the latest `fetchedAt` across rows (same rule as

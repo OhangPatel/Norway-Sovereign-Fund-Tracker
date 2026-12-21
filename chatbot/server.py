@@ -127,6 +127,7 @@ async def chat(req: ChatRequest, request: Request):
             "BAD_REQUEST": (400, "Request rejected (often a bad key or model name)."),
             "MODEL_NOT_FOUND": (502, "The configured AI model is unavailable — check GEMINI_MODEL in .env."),
             "UPSTREAM_RATE": (429, "Google rate-limited the request. Try again shortly."),
+            "OVERLOADED": (503, "Google's AI is busy right now. Please try again in a minute."),
             "EMPTY": (502, "The model returned no answer (it may have been blocked)."),
         }.get(str(e), (502, "Chat service error."))
         return JSONResponse(status_code=status, content={"error": message})

@@ -16,12 +16,16 @@ load_dotenv(ENV_PATH)
 # pick a scoring methodology, apply it, and render nulls as unavailable rather than 0.
 # Measured on the "split 100 CAD across Canadian holdings" question:
 #   gemini-3.6-flash        8.3s  score-weighted split, nulls as N/A   <- default
-#   gemini-2.5-flash        7.9s  score-weighted split, nulls as N/A   <- good fallback
+#   gemini-2.5-flash        7.9s  score-weighted split, nulls as N/A   (retired 1 Dec 2026)
 #   gemini-3-flash-preview 43.3s  equal-weight only, printed a null divYield as "0.00%"
 #   gemini-2.5-flash-lite    —    stalls: asks the user for criteria instead of answering
 # Override via GEMINI_MODEL in .env; the README has a diagnostic that lists the
 # models your specific key has free quota for.
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+# Answers instead while GEMINI_MODEL is overloaded (Google returns 5xx or never answers).
+# On 30 Nov 2026 a developer reported it still answering while 3.6 and 3.8 Flash returned
+# 503. It has not been measured on the question above, so its analytical answers may be weaker.
+GEMINI_BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.5-flash-lite")
 # Hard caps on tokens => hard cap on per-request cost.
 # NOTE: on 2.5/3 "thinking" models this budget must cover BOTH the internal thinking
 # AND the visible answer, so it is set well above the answer length (see THINKING_BUDGET).
