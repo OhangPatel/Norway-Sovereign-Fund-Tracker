@@ -29,7 +29,7 @@ uniform float uFade;
 void main() {
   vec2 p = vec2(gl_FragCoord.x - uAt.x, uSize.y * uPx - (gl_FragCoord.y - uAt.y)) / uPx;
   float a = uFade > 0. ? smoothstep(0., 1., clamp((uSize.y - p.y) / uFade, 0., 1.)) : 1.;
-  o = vec4(scene(p, 1. / uPx) + (grain(gl_FragCoord.xy - uAt) - .5) / 255., 1.) * a;
+  o = vec4(clamp(scene(p, 1. / uPx) + (grain(gl_FragCoord.xy - uAt) - .5) / 255., 0., 1.), 1.) * a;
 }`;
 
 export const PANE = `${HEAD}
@@ -99,5 +99,6 @@ void main() {
   float run = dot(p - uBox.xy, normalize(vec2(1., .42))) - 250. - uLight.x * 200.;
   c += uSheen * .42 * smoothstep(-70., 60., run) * (1. - smoothstep(60., 61.5, run)) * smoothstep(380., 20., p.y - uBox.y) * step(150., uBox.w);
   float near = length(p - uPoint); c += .10 * exp(-near * near / 26000.) * uRim;
-  o = vec4(c + (grain(gl_FragCoord.xy - uAt + 7.) - .5) / 255., 1.) * cover;
+  // Held to 0..1 first: a rim past white is an invalid colour on a half-covered pixel, and Safari shows specks.
+  o = vec4(clamp(c + (grain(gl_FragCoord.xy - uAt + 7.) - .5) / 255., 0., 1.), 1.) * cover;
 }`;
