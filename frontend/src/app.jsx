@@ -688,7 +688,7 @@ export function App() {
 
   return (
     <>
-      <Hour banner={onChangesPage}/>
+      <Hour banner={onChangesPage} theme={theme}/>
       <TopBar
         data={data}
         query={query} setQuery={setQuery}
@@ -853,6 +853,9 @@ export function App() {
  * Wikimedia Commons, CC BY-SA, credited in the footer. Served from public/photos,
  * because the production CSP allows same-origin images only. It sits under every
  * section (.r-hour, index.html) and is the page's largest paint, so it loads first.
+ *
+ * Under the glass finish glass.js draws the picture, and the light theme opens on
+ * Lofoten too. This <img> then carries the alt text and fetches the one file it needs.
  */
 const HOURS = {
   // Anchored right: the mountains on the left fall partly out of frame, which keeps
@@ -864,8 +867,9 @@ const HOURS = {
     alt: 'A cirrus cloud front over Austnesfjorden in Lofoten, Norway, in evening light' },
 };
 
-export function Hour({ banner = false }) {
-  const hour = HOURS[banner ? 'banner' : 'page'];
+export function Hour({ banner = false, theme }) {
+  const glass = document.documentElement.dataset.finish === 'glass';
+  const hour = HOURS[banner || (glass && theme === 'light') ? 'banner' : 'page'];
   const src = (w) => `/photos/${hour.file}-${w}.jpg`;
   const largest = hour.sizes[hour.sizes.length - 1];
   return (
@@ -873,7 +877,7 @@ export function Hour({ banner = false }) {
       data-alt="A Norwegian landscape at the turn of the light, open sky across the top, 2400px wide or more">
       <img
         src={src(largest)}
-        srcSet={hour.sizes.map(w => `${src(w)} ${w}w`).join(', ')}
+        srcSet={glass ? undefined : hour.sizes.map(w => `${src(w)} ${w}w`).join(', ')}
         sizes="100vw" width={hour.w} height={hour.h} fetchPriority="high"
         style={{ objectPosition: hour.pos }}
         alt={hour.alt}/>
@@ -914,7 +918,7 @@ export function LoadingState() {
         padding: '22px var(--gutter) 32px',
         display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--gap)',
       }}>
-      <Hour/>
+      <Hour theme={document.documentElement.dataset.theme}/>
       <span className="sr-only">Loading holdings…</span>
       <div className="r-hero" aria-hidden="true">
         <Skel height={220} delay={0} style={{ border: 'none', background: 'var(--glass)' }}/>

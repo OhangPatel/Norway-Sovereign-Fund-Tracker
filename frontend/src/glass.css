@@ -1,0 +1,149 @@
+/* THE GLASS FINISH. glass.js draws the photograph and every pane with one shader; this
+   file only sets the shapes, shadows and type around them. Everything is scoped to
+   html[data-finish="glass"], which public/boot.js sets when the browser has WebGL2, so
+   without it the plain design in index.html stands untouched. */
+
+/* 1. LAYERS: the photograph behind the page, one canvas inside each pane, and a strip
+      under the bar where the page melts back into the photograph. */
+.g-env, .g-pane, .g-edge { display: none; pointer-events: none; }
+html[data-finish="glass"] .g-env { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; }
+html[data-glass="ready"] .g-env { opacity: 1; transition: opacity var(--dur-short) ease; }
+html[data-finish="glass"] .g-edge { display: block; position: fixed; inset: 0 0 auto 0; width: 100%; z-index: -1; }
+html[data-finish="glass"] .g-pane { display: block; position: absolute; inset: 0 auto auto 0; z-index: -1; max-width: none; padding: 0 !important; border: 0 !important; }
+/* A pane that scrolls inside itself keeps its glass still while the contents move. */
+html[data-finish="glass"] .g-pane.is-stuck { position: sticky; top: 0; flex: none; }
+html[data-finish="glass"] .r-hour { -webkit-mask-image: none !important; mask-image: none !important; }
+html[data-finish="glass"] .r-hour > img { opacity: 0; }   /* kept for its alt text; glass.js draws the picture */
+html[data-finish="glass"] .r-band::before { display: none; }
+
+/* 2. TOKENS. Light type on clear glass in both themes: dusk, or full daylight. */
+html:root[data-finish="glass"][data-finish] {
+  color-scheme: dark;
+  --r-md: 14px; --r-lg: 28px; --r-xl: 40px;
+  --g-drop: 0 1px 2px oklch(6% .02 268 / .35), 0 12px 24px -12px oklch(6% .02 268 / .55), 0 36px 70px -30px oklch(6% .02 268 / .75);
+  --g-key: inset 1px 1px 1px -.5px oklch(100% 0 0 / .70), inset -1px -1px 1px -.5px oklch(100% 0 0 / .42), inset 0 -8px 12px -9px oklch(100% 0 0 / .20), 0 3px 10px -3px oklch(6% .02 268 / .50);
+  --g-key-face: linear-gradient(180deg, oklch(100% 0 0 / .20), oklch(100% 0 0 / .06) 52%, oklch(100% 0 0 / .11));
+  --ink: oklch(98% .004 262); --soft: oklch(89% .012 262); --sub: oklch(94% .008 262);
+  --line: oklch(100% 0 0 / .24); --track: oklch(100% 0 0 / .20); --glass-rule: oklch(100% 0 0 / .20);
+  --row-hover: oklch(100% 0 0 / .10); --hero-sub: oklch(96% .010 75); --bear-text: oklch(82% .105 27);
+  --nav-ink: var(--ink); --nav-line: oklch(100% 0 0 / .28); --nav-soft: var(--soft); --nav-band-ink: oklch(94% .01 262);
+  --tick-up: oklch(87% .15 150); --tick-down: oklch(83% .11 27);
+  --well: oklch(8% .02 268 / .26);
+  --well-edge: inset 0 1.5px 4px oklch(4% .02 268 / .50), inset 0 -1px .5px -.25px oklch(100% 0 0 / .34);
+  --fill: linear-gradient(90deg, oklch(76% .11 78), oklch(95% .035 85));
+  --fill-up: linear-gradient(180deg, oklch(96% .03 85), oklch(76% .11 76));
+  --scrim: oklch(10% .022 268 / .34); --scrim-blur: blur(1.5px);
+}
+html:root[data-finish="glass"][data-finish][data-theme="light"] {
+  /* Day type is light on blue glass, so its solid parts take the night side's roles in the sky's hue. */
+  --bg: oklch(29% .07 250); --surface: oklch(32% .075 250); --field-line: oklch(78% .05 240); --card-hover-border: oklch(70% .06 245);
+  --accent: oklch(98% .012 235); --accent-ink: oklch(24% .06 255); --accent-wash: oklch(98% .012 235 / .16); --focus: oklch(90% .10 88);
+  --feature: oklch(29% .075 252); --feature-ink: oklch(98% .01 240); --feature-sub: oklch(90% .025 240); --feature-num: oklch(98% .01 240);
+  --logo-tile: #0F1113; --signal-2-text: oklch(92% .02 240);
+  --g-drop: 0 1px 2px oklch(22% .06 255 / .30), 0 12px 24px -12px oklch(22% .07 255 / .50), 0 36px 70px -30px oklch(20% .08 255 / .70);
+  --soft: oklch(96% .014 240); --sub: oklch(97% .01 240);
+  --accent-text: oklch(90% .10 88); --nav-accent-text: oklch(90% .10 88);
+  --nav-invert: oklch(98% .012 235); --nav-invert-ink: oklch(24% .06 255);
+  --bull-text: oklch(88% .15 150); --bear-text: oklch(90% .065 27);
+  --shade: oklch(26% .075 256);
+  --well: oklch(24% .08 256 / .30);
+  --well-edge: inset 0 1.5px 4px oklch(14% .06 256 / .45), inset 0 -1px .5px -.25px oklch(100% 0 0 / .45);
+  --fill: linear-gradient(90deg, oklch(82% .10 225), oklch(99% .01 220));
+  --fill-up: linear-gradient(180deg, oklch(100% 0 0), oklch(80% .10 228));
+  --scrim: oklch(22% .06 256 / .30);
+}
+
+/* 3. THE PANES */
+html[data-finish="glass"] :is(.glass, .glass-float, .r-sheet, .nav-shell, .tick-band) {
+  background: none !important; border: 0 !important; box-shadow: var(--g-drop) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; isolation: isolate;
+}
+html[data-finish="glass"] :is(.glass, .tick-band, .r-hero-actions button, .r-foot-pill) { position: relative; isolation: isolate; }
+/* Until the photograph is in, a pane is plain tinted glass, so its type can be read. */
+html[data-finish="glass"]:not([data-glass]) :is(.glass, .glass-float, .r-sheet, .nav-shell, .tick-band, .r-foot-pill) { background: color-mix(in oklab, var(--surface) 86%, transparent) !important; }
+html[data-finish="glass"]:not([data-glass]) .r-hero-actions button { background: var(--accent) !important; }
+/* The canvas is a child of the pane, so the last figure still counts as last. */
+html[data-finish="glass"] .r-tally.glass > :nth-last-child(1 of :not(.g-pane)) { padding-right: 0; }
+
+/* 4. NAV: a floating capsule, with the ticker as its own slim one below. */
+html[data-finish="glass"] .nav-shell { border-radius: 32px !important; }
+html[data-finish="glass"] .tick-band { border-radius: 999px !important; margin-top: 8px; }
+/* Symbols fade out before the pause button instead of running under a patch of colour. */
+html[data-finish="glass"] .tick-view { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px calc(100% - 78px), transparent calc(100% - 38px)); mask-image: linear-gradient(90deg, transparent, #000 22px calc(100% - 78px), transparent calc(100% - 38px)); }
+html[data-finish="glass"] .tick-band > button { width: 38px !important; border: 0 !important; background: none !important; border-radius: 0 999px 999px 0; }
+html[data-finish="glass"] .r-field { background: var(--well) !important; border-color: transparent !important; box-shadow: var(--well-edge); }
+html[data-finish="glass"] .r-field input::placeholder { color: var(--soft); opacity: 1; }
+
+/* 5. CONTROLS: thick glass keys that give a little under the finger. */
+html[data-finish="glass"] :is(.r-nav-actions, .r-ledger-tools, .r-detail-actions) button,
+html[data-finish="glass"] .r-chat-starter {
+  border-color: transparent !important; border-radius: 999px !important;
+  background-image: var(--g-key-face); box-shadow: var(--g-key);
+}
+html[data-finish="glass"] .r-foot-pill { background: none !important; box-shadow: var(--g-drop); }
+html[data-finish="glass"] .r-hero-actions button {
+  height: 52px !important; padding: 0 30px !important; border: 0 !important; font-weight: 600 !important;
+  background: none !important; color: oklch(18% .03 262) !important; box-shadow: var(--g-drop);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-finish="glass"] :is(button, .r-foot-pill):not(.r-tile, .r-night, .r-acct-row, .r-row-btn, .r-opt) { transition: transform 360ms cubic-bezier(.2, 1.5, .4, 1), background-color 160ms ease, opacity 160ms ease; }
+  html[data-finish="glass"] :is(.r-hero-actions button, .r-foot-pill, .r-nav-actions button, .r-ledger-tools button):hover { transform: scale(1.04); }
+  html[data-finish="glass"] :is(.r-hero-actions button, .r-foot-pill, .r-nav-actions button, .r-ledger-tools button):active { transform: scale(.96) !important; }
+}
+
+/* 6. LINES AND BARS: rules you can see, and bars drawn as filled glass tubes. */
+html[data-finish="glass"] .r-tally:not(.glass) { border-width: 1.5px 0; }
+html[data-finish="glass"] .r-tally:not(.glass) > :not(:first-child) { border-left-width: 1.5px; }
+html[data-finish="glass"] :is(.r-sec-head, .r-rows > li) { border-bottom-width: 1.5px; }
+html[data-finish="glass"] :is(.r-acct > li + li, .r-foot-rows > li, .r-foot-bar, .r-foot-word) { border-top-width: 1.5px; }
+html[data-finish="glass"] :is(.r-acct-bar, .r-row-bar) { height: 7px; background: var(--track); box-shadow: inset 0 1px 2px oklch(10% .03 262 / .32), inset 0 -1px .5px -.5px oklch(100% 0 0 / .45); }
+html[data-finish="glass"] .r-acct-bar { margin-top: 8px; }
+html[data-finish="glass"] .r-acct-bar > span { background: linear-gradient(180deg, oklch(100% 0 0 / .55), oklch(100% 0 0 / 0) 55%), var(--fill); opacity: 1; }
+html[data-finish="glass"] .r-row-bar > span { background-image: linear-gradient(180deg, oklch(100% 0 0 / .55), oklch(100% 0 0 / 0) 55%); border-radius: 999px; }
+html[data-finish="glass"][data-theme="light"] .r-row-bar > span { filter: brightness(1.18); }
+html[data-finish="glass"] .r-night:not(.is-empty) .r-night-bar {
+  width: min(22px, 68%); opacity: 1;
+  background: linear-gradient(90deg, oklch(100% 0 0 / .10), oklch(100% 0 0 / .62) 26%, oklch(100% 0 0 / 0) 58%, oklch(0% 0 0 / .16)), var(--fill-up);
+  box-shadow: inset 0 1.5px 1px oklch(100% 0 0 / .7), 0 6px 12px -6px oklch(12% .04 262 / .55);
+}
+
+/* 7. CONTENT ON GLASS */
+html[data-finish="glass"] .r-acct-row { position: relative; }
+html[data-finish="glass"] .r-acct-row::before { content: ""; position: absolute; inset: 3px -14px; border-radius: 16px; background: var(--row-hover); box-shadow: var(--g-key); opacity: 0; transition: opacity 160ms ease; }
+html[data-finish="glass"] .r-acct-row:is(:hover, :focus-visible)::before { opacity: 1; }
+html[data-finish="glass"] .r-acct-row > * { position: relative; }
+/* Sectors are stained glass: the scene still shows through each colour. The corner is the
+   panel's 38px less its 16px of padding. A browser without relative colour keeps the flat tiles. */
+@supports (color: oklch(from red l c h)) {
+  html[data-finish="glass"] .r-tile {
+    /* Yellow leans to amber as it deepens; every other hue stays put. */
+    --tint: oklch(from var(--tile) .56 calc(c * 1.45) calc(h - 26 * exp(-1 * pow((h - 100) / 28, 2))));
+    border-radius: min(22px, 30%) !important; color: oklch(100% 0 0) !important; text-shadow: 0 1px 2px oklch(15% .04 262 / .45);
+    background: linear-gradient(155deg, oklch(100% 0 0 / .22), transparent 30%, transparent 72%, oklch(100% 0 0 / .10)), color-mix(in oklab, var(--tint) 66%, transparent) !important;
+    box-shadow: inset 1px 1px 1px -.25px oklch(100% 0 0 / .72), inset -1px -1px 1px -.25px oklch(100% 0 0 / .42), inset 0 0 14px -3px oklch(100% 0 0 / .20), 0 3px 8px -3px oklch(10% .04 262 / .45);
+  }
+}
+html[data-finish="glass"] .r-inset { background: var(--well); box-shadow: var(--well-edge); border-radius: 20px; }
+/* A sticky head is cut from the same glass, so rows pass out of sight beneath it. */
+html[data-finish="glass"] :is(.r-thead, .r-thead > *, .r-chg-thead, .r-chg-thead > *, .r-detail-head) { background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-finish="glass"] .r-foot-word-text { background: none !important; -webkit-text-fill-color: oklch(100% 0 0 / .26) !important; color: transparent; filter: none !important; }
+html[data-finish="glass"] .r-foot :is(.r-foot-legal, .r-foot-bar, .r-foot-meta) { --soft: oklch(91% .008 262); }
+html[data-finish="glass"][data-theme="light"] .on-photo { color: var(--ink) !important; text-shadow: 0 1px 2px oklch(20% .06 256 / .5), 0 0 24px oklch(20% .06 256 / .4) !important; }
+/* The opening copy: a pool of the sky's own deep blue, not a box. */
+html[data-finish="glass"][data-theme="light"] .r-hour::after { background: radial-gradient(ellipse 52% 43% at 14% 56%, oklch(28% .075 256 / .72), oklch(28% .075 256 / .44) 52%, transparent 100%); }
+/* On a phone the copy runs the full width, so the shade does too. */
+@media (max-width: 640px) {
+  html[data-finish="glass"][data-theme="light"] .r-hour::after { background: linear-gradient(180deg, transparent 8%, oklch(28% .075 256 / .62) 30%, oklch(28% .075 256 / .66) 58%, transparent 96%); }
+}
+
+/* 8. THE DRAWER floats clear of the screen edge, like a sheet on macOS. */
+@media (min-width: 1025px), (min-width: 641px) and (orientation: landscape) {
+  html[data-finish="glass"] .r-detail { top: 14px; right: 14px; bottom: 14px; border-radius: 32px; }
+}
+
+/* 9. People who ask their system for less transparency, or more contrast, get solid panels. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-finish="glass"] .g-pane { display: none; }
+  html[data-finish="glass"] :is(.glass, .glass-float, .r-sheet, .nav-shell, .tick-band, .r-foot-pill, .r-thead, .r-chg-thead, .r-detail-head) { background: var(--surface) !important; }
+  html[data-finish="glass"] .r-hero-actions button { background: var(--accent) !important; }
+}

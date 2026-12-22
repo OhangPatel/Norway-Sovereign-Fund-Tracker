@@ -419,6 +419,18 @@ copy, the feature figure). A card that lifts under the cursor and then does noth
 lie; a clickable card that does not move is a control nobody finds. A clickable card also
 renders as a real `<button>`, so it is in the tab order and takes the focus ring.
 
+### The glass finish
+Every `.glass`, `.glass-float`, `.r-sheet`, the nav and the ticker are drawn as real glass:
+`src/glass.js` traces light through each panel onto the photograph behind the page, and
+`src/glass.css` holds the shapes, shadows and token values that go with it, scoped to
+`html[data-finish="glass"]`. To put a new panel in glass, give it one of those classes.
+
+- Type is **light in both themes**: the light theme is daylight-blue glass, not white.
+- The glass bends the photographs only. Page content behind a menu never shows through it.
+- `public/boot.js` turns it on when the browser has WebGL2. Without it, or if it fails to
+  start, the page is the plain design in `index.html`, so keep that working too.
+- Each frame is drawn on one sheet and copied out once. Safari drops to 15 fps otherwise.
+
 ### Feature card
 Inverted highlight card using `--feature*` tokens. One per screen, max.
 

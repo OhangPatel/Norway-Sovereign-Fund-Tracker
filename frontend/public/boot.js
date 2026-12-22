@@ -11,12 +11,15 @@
 //    __bootDone() with its data and photograph in, then shown again by __bootLeave()
 //    on the way out to the classic design, where the browser keeps it on screen until
 //    the classic page paints.
+// 3. The glass finish goes on when the browser can draw it (WebGL2), so the page opens in
+//    the glass's own colours. src/glass.js takes it off again if it cannot start.
 (function () {
   var root = document.documentElement;
   try {
     var theme = localStorage.getItem('sov-theme');
     if (theme) root.setAttribute('data-theme', theme);
   } catch (e) { /* storage blocked: the dark default stands */ }
+  if (window.WebGL2RenderingContext) root.setAttribute('data-finish', 'glass');
 
   var MIN_MS = 1400;   // long enough to read as a screen, not a flash
   var MAX_MS = 12000;  // never hold the page hostage to a failed load

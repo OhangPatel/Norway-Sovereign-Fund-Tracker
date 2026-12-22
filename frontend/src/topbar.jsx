@@ -364,13 +364,15 @@ export function TopBar({
               <Icon name={tickPaused ? 'play' : 'pause'} size={12}/>
             </button>
           )}
-          <div className="tick-track">
-            {[0, 1].map(copy => (
-              <div key={copy} aria-hidden={copy === 1 ? 'true' : undefined}
-                style={{ display: 'flex', gap: 28, paddingRight: 28, paddingLeft: copy === 0 ? 18 : 0 }}>
-                {ticks.map(t => <Tick key={t.id} row={t}/>)}
-              </div>
-            ))}
+          <div className="tick-view">
+            <div className="tick-track">
+              {[0, 1].map(copy => (
+                <div key={copy} aria-hidden={copy === 1 ? 'true' : undefined}
+                  style={{ display: 'flex', gap: 28, paddingRight: 28, paddingLeft: copy === 0 ? 18 : 0 }}>
+                  {ticks.map(t => <Tick key={t.id} row={t}/>)}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

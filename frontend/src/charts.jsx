@@ -182,7 +182,7 @@ export function Treemap({ items, height = 300, gap = 5, radius = 4, minShare = 0
               border: 'none', font: 'inherit', textAlign: 'left', display: 'block',
               left: r.x + gx / 2, top: r.y + gy / 2,
               width: cw, height: ch,
-              background: it.color, borderRadius: Math.min(radius, cw / 2, ch / 2),
+              '--tile': it.color, background: it.color, borderRadius: Math.min(radius, cw / 2, ch / 2),
               padding: showName ? '7px 9px' : 0, overflow: 'hidden',
               color: 'var(--treemap-cell-fg)', boxSizing: 'border-box',
               cursor: onClick ? 'pointer' : 'default',
